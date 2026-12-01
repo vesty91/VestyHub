@@ -50,6 +50,17 @@ jobs:
           DEMO_MODE=false
           ENV
           docker run --rm --network vestyhub-image-ci --env-file "$env_file" vestyhub-tools:ci
+          # Re-run migrations on the same disposable database before starting the app.
+          docker run --rm --network vestyhub-image-ci --env-file "$env_file" vestyhub-tools:ci
+          # Exercise the actual seed entry point, including native password hashing.
+          seed_database() {
+            docker run --rm --network vestyhub-image-ci --env-file "$env_file" \
+              -e SEED_ADMIN_EMAIL=qualification@example.invalid \
+              -e SEED_ADMIN_PASSWORD=ci-only-seed-password \
+              vestyhub-tools:ci ./node_modules/.bin/tsx src/db/seed.ts
+          }
+          seed_database
+          seed_database
           docker run -d --name vestyhub-image-app --network vestyhub-image-ci \
             --env-file "$env_file" --read-only --cap-drop ALL \
             --security-opt no-new-privileges:true \
