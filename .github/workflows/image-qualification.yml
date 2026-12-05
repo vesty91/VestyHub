@@ -130,7 +130,7 @@ jobs:
           test "$(docker inspect --format '{{.Id}}' vestyhub-image-app)" = "$app_id"
           test "$(docker inspect --format '{{.State.StartedAt}}' vestyhub-image-app)" = "$started_at"
           trap - EXIT
-      - name: Inventory minimatch in final images
+      - name: Inventory minimatch and cross-spawn in final images
         shell: bash
         run: |
           set -euo pipefail
@@ -150,11 +150,11 @@ jobs:
               if (entry.isDirectory()) {
                 walk(file);
               } else if (entry.isFile() && entry.name === 'package.json' &&
-                         path.basename(dir) === 'minimatch') {
+                         ['minimatch', 'cross-spawn'].includes(path.basename(dir))) {
                 const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-                if (pkg.name === 'minimatch') {
+                if (['minimatch', 'cross-spawn'].includes(pkg.name)) {
                   if (typeof pkg.version !== 'string') throw new Error('Missing version');
-                  matches.push({ version: pkg.version, path: path.relative(root, dir) });
+                  matches.push({ name: pkg.name, version: pkg.version, path: path.relative(root, dir) });
                 }
               }
             }
@@ -168,7 +168,7 @@ jobs:
       - name: Upload final image dependency inventory
         uses: actions/upload-artifact@v4
         with:
-          name: final-image-minimatch-inventory
+          name: final-image-dependency-inventory
           path: image-inventory/*.json
           if-no-files-found: error
           retention-days: 14
