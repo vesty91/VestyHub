@@ -153,15 +153,15 @@ jobs:
                          ['minimatch', 'cross-spawn'].includes(path.basename(dir))) {
                 const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
                 if (['minimatch', 'cross-spawn'].includes(pkg.name)) {
-                  if (typeof pkg.version !== 'string') throw new Error('Missing version');
-                  matches.push({ name: pkg.name, version: pkg.version, path: path.relative(root, dir) });
+                  const version = typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version : null;
+                  matches.push({ name: pkg.name, version, path: path.relative(root, dir) });
                 }
               }
             }
           }
           walk(root);
           matches.sort((a, b) => a.path.localeCompare(b.path));
-          console.log(JSON.stringify({ scope: root, matches }, null, 2));
+          console.log(JSON.stringify({ scope: root, matches, unresolvedVersions: matches.filter(pkg => pkg.version === null).length }, null, 2));
           NODE
             cat "image-inventory/$image.json"
           done
