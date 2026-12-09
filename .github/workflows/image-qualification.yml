@@ -92,13 +92,13 @@ jobs:
             --tmpfs /app/.next/cache:size=128m,uid=1001,gid=1001,mode=0750 \
             -p 127.0.0.1:3000:3000 vestyhub:ci
           for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:3000/api/health/ready >/dev/null; then
+            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:3000/api/health/ready >/dev/null; then
               break
             fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:3000/api/health/live
-          curl -fsS http://127.0.0.1:3000/api/health/ready
+          curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:3000/api/health/live
+          curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:3000/api/health/ready
           test "$(docker exec vestyhub-image-app id -u)" = 1001
       - name: Verify runtime hardening and database recovery
         shell: bash
@@ -110,7 +110,7 @@ jobs:
           wait_status() {
             local endpoint="$1" expected="$2" actual
             for i in {1..60}; do
-              actual="$(curl --max-time 5 -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/api/health/$endpoint" || true)"
+              actual="$(curl --connect-timeout 2 --max-time 5 -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/api/health/$endpoint" || true)"
               if [ "$actual" = "$expected" ]; then
                 return 0
               fi
