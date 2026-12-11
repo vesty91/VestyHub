@@ -105,6 +105,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' vestyhub-image-app)" = true
+          # Assert effective kernel restrictions and Docker host configuration.
+          docker exec vestyhub-image-app awk '/^CapEff:/ { cap = ($2 ~ /^0+$/) } /^NoNewPrivs:/ { nnp = ($2 == 1) } END { exit !(cap && nnp) }' /proc/1/status
+          test "$(docker inspect --format '{{.HostConfig.Privileged}}' vestyhub-image-app)" = false
+          test "$(docker inspect --format '{{json .HostConfig.CapDrop}}' vestyhub-image-app)" = '["ALL"]'
+          test "$(docker inspect --format '{{json .HostConfig.PortBindings}}' vestyhub-image-app | jq -cS '.')" = '{"3000/tcp":[{"HostIp":"127.0.0.1","HostPort":"3000"}]}'
+          docker inspect --format '{{json .Mounts}}' vestyhub-image-app | jq -e 'all(.[]; .Type == "tmpfs")' >/dev/null
+          echo 'Runtime hardening assertions passed.'
           app_id="$(docker inspect --format '{{.Id}}' vestyhub-image-app)"
           started_at="$(docker inspect --format '{{.State.StartedAt}}' vestyhub-image-app)"
           wait_status() {
