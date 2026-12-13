@@ -179,6 +179,23 @@ jobs:
           path: image-inventory/*.json
           if-no-files-found: error
           retention-days: 14
+      - name: Record image size and platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p image-inventory
+          docker image inspect vestyhub:ci vestyhub-tools:ci |
+            jq -e 'map({tags: .RepoTags, id: .Id, sizeBytes: .Size, os: .Os, architecture: .Architecture}) |
+              if length == 2 and all(.[]; .sizeBytes > 0 and .os == "linux" and .architecture == "amd64")
+              then . else error("Unexpected image metadata") end' > image-inventory/image-metadata.json
+          cat image-inventory/image-metadata.json
+      - name: Upload image size and platform
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-image-metadata
+          path: image-inventory/image-metadata.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Report image metadata
         if: always()
         run: docker image ls --filter reference=vestyhub:ci --filter reference=vestyhub-tools:ci
